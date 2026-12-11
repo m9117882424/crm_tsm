@@ -2,37 +2,106 @@
 {% from "thumbnails.html" import strip %}
 {% block title %}Работы и итоги{% endblock %}
 {% block body %}
-<header><div class="eyebrow">Сервис и монтаж</div><h1>Работы и итоги</h1><p>Просмотрите сообщения из рабочих чатов и внесите подтверждённые работы в сводку.</p><a class="button secondary" href="{{ portal_path(request, '/reports') }}">Ежедневный отчёт в Telegram →</a></header>
-<section class="panel range-panel">
-<h2>Итоги за период</h2>
-<form action="{{ portal_path(request, '/works') }}" class="inline">
-<label>С<input type="date" name="start" value="{{ start }}" required></label>
-<label>По<input type="date" name="end" value="{{ end }}" required></label>
-<button class="secondary">Показать</button>
-</form>
-{% include "work_activity.html" %}
-{% if totals %}<dl class="totals">{% for category, count in totals %}<div><dt>{{ categories[category] }}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>
-{% else %}<div class="empty">За выбранный период нет внесённых работ.</div>{% endif %}
-{% for work in works %}
-<div class="row work-row"><span>{{ work.day.strftime('%d.%m.%Y') }}</span><strong>{{ work.object_key }}</strong><span>{{ categories[work.category] }} · {{ work.quantity }}</span>
-{% if work.message_id %}<a class="text-link" href="{{ portal_path(request, '/messages/') }}{{ work.message_id }}">Источник</a>{% endif %}
-{% if work.notes %}<p class="message">{{ work.notes }}</p>{% endif %}
-{% if work_previews.get(work.id) %}
-  {{ strip(request, work_previews[work.id], 3, portal_path(request, '/messages/' ~ work.message_id)) }}
-{% endif %}</div>
+<header class="journal-header">
+  <div><div class="eyebrow">Сервис и монтаж</div><h1>Работы и итоги</h1></div>
+  <a class="button secondary" href="{{ portal_path(request, '/reports') }}">Отчёт в Telegram</a>
+</header>
+
+<nav class="journal-tabs" aria-label="Вкладки журнала">
+  <a href="{{ journal_url(view='work') }}" {% if view == "work" %}aria-current="page"{% endif %}>Журнал работ</a>
+  <a href="{{ journal_url(view='messages') }}" {% if view == "messages" %}aria-current="page"{% endif %}>Сообщения из чатов</a>
+</nav>
+
+<section class="panel journal-filters" aria-label="Фильтры журнала">
+  <form action="{{ portal_path(request, '/works') }}">
+    <input type="hidden" name="view" value="{{ view }}">
+    <div class="journal-fields">
+      <label>С<input type="date" name="start" value="{{ start }}" required></label>
+      <label>По<input type="date" name="end" value="{{ end }}" required></label>
+      <label>Источник<select name="source">
+        <option value="">Все источники</option>
+        {% for key, name in choices.items() %}<option value="{{ key }}" {% if source == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        {% if view == "work" %}<option value="manual" {% if source == "manual" %}selected{% endif %}>Внесено вручную</option>{% endif %}
+      </select></label>
+      {% if view == "work" %}
+      <label>Вид работы<select name="kind">
+        <option value="">Все виды</option>
+        {% for key, (name, _) in kinds.items() %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></label>
+      <label>Категория<select name="category">
+        <option value="">Все категории</option>
+        {% for key, name in categories.items() %}<option value="{{ key }}" {% if category == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></label>
+      {% endif %}
+      <label>Поиск<input type="search" name="q" value="{{ q }}" maxlength="120" placeholder="{{ 'Номер техники или текст' if view == 'work' else 'По тексту или автору' }}"></label>
+    </div>
+    <div class="journal-filter-actions">
+      <button>Показать</button>
+      <a class="text-link" href="{{ portal_path(request, '/works?view=' ~ view) }}">Сбросить</a>
+    </div>
+  </form>
+</section>
+
+{% if view == "work" %}
+<details class="panel journal-summary">
+  <summary>
+    <strong>Сводка и график</strong>
+    <span class="meta">Монтажи {{ chart.installations }} · Сервисы {{ chart.service }}{% if totals %} · Всего {{ totals.values()|sum }}{% endif %}</span>
+  </summary>
+  {% include "work_activity.html" %}
+  {% if totals %}<dl class="totals">{% for key, count in totals.items() %}<div><dt>{{ categories[key] }}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>{% endif %}
+</details>
+{% endif %}
+
+{% if groups %}
+<section class="journal-days" aria-label="{{ 'Работы по дням' if view == 'work' else 'Сообщения по дням' }}">
+{% for day, entries in groups.items() %}
+<details class="panel journal-day" {% if loop.index <= 2 %}open{% endif %}>
+  <summary><strong>{{ day_heading(day) }}</strong><span class="meta">{{ entries|length }} зап.</span></summary>
+  {% if view == "work" %}
+  {% for entry in entries %}
+  <article class="journal-record">
+    <div class="journal-record-heading">
+      <h3>{{ entry.object_key }}</h3>
+      {% if entry.message_id %}<a class="text-link" href="{{ portal_path(request, '/messages/' ~ entry.message_id) }}">Источник</a>{% endif %}
+    </div>
+    <p class="meta">{{ choices.get(entry.channel, "Telegram") if entry.channel else "Внесено вручную" }}</p>
+    <ul class="journal-tags">{% for key, count in entry.categories.items() %}<li>{{ categories[key] }} <strong>{{ count }}</strong></li>{% endfor %}</ul>
+    {% for note in entry.notes %}<p class="journal-note message">{{ note }}</p>{% endfor %}
+    {% if entry.message_id %}{{ strip(request, previews.get(entry.message_id, []), 3, portal_path(request, '/messages/' ~ entry.message_id)) }}{% endif %}
+  </article>
+  {% endfor %}
+  {% else %}
+  {% for entry in entries %}
+  <article class="journal-record">
+    <div class="journal-record-heading">
+      <h3>{{ choices.get(entry.channel, "Telegram") }}</h3>
+      <a class="text-link" href="{{ portal_path(request, '/messages/' ~ entry.id) }}">Открыть сообщение</a>
+    </div>
+    {% if entry.author %}<p class="meta">{{ entry.author }}</p>{% endif %}
+    {% if entry.body %}<p class="journal-note message">{{ entry.body|truncate(360) }}</p>{% else %}<p class="hint">Сообщение без подписи</p>{% endif %}
+    {{ strip(request, previews.get(entry.id, []), 3, portal_path(request, '/messages/' ~ entry.id)) }}
+  </article>
+  {% endfor %}
+  {% endif %}
+</details>
 {% endfor %}
 </section>
-<div class="two-columns">
-<section class="panel"><h2>Добавить работу вручную</h2>{% include "work_form.html" %}</section>
-<section class="panel"><h2>Сообщения из чатов</h2>
-{% for source in messages %}
-<article class="row">
-  <div class="meta">{{ source.day.strftime('%d.%m.%Y') }}{% if channel_labels.get(source.channel) %} · {{ channel_labels[source.channel] }}{% endif %}{% if source.author %} · {{ source.author }}{% endif %}</div>
-  <p class="message">{{ source.body|truncate(240) }}</p>
-  {{ strip(request, previews.get(source.id, []), 3, portal_path(request, '/messages/' ~ source.id)) }}
-  <a class="text-link" href="{{ portal_path(request, '/messages/') }}{{ source.id }}">Открыть сообщение и вложения →</a>
-</article>
-{% else %}<div class="empty">Сообщений за этот период нет в архиве портала.</div>{% endfor %}
-</section>
-</div>
+{% if total_pages > 1 %}
+<nav class="journal-pagination" aria-label="Страницы по дням">
+  {% if page > 1 %}<a class="button secondary" href="{{ journal_url(page=page-1) }}">← Новее</a>{% endif %}
+  <span>Страница {{ page }} из {{ total_pages }}</span>
+  {% if page < total_pages %}<a class="button secondary" href="{{ journal_url(page=page+1) }}">Старше →</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="panel empty">{{ "За выбранный период нет внесённых работ." if view == "work" else "Сообщений по выбранным фильтрам нет." }}</div>
+{% endif %}
+
+{% if view == "work" %}
+<details class="panel journal-add">
+  <summary><strong>Добавить работу вручную</strong></summary>
+  {% include "work_form.html" %}
+</details>
+{% endif %}
 {% endblock %}

@@ -125,3 +125,32 @@ textarea { resize: vertical; }
 .photo-more { display: grid; place-items: center; min-width: 34px; min-height: 34px; padding-inline: 4px; border-radius: 6px; background: var(--page); color: var(--green); font-size: 12px; font-weight: 700; text-decoration: none; }
 .archive-file { display: flex; align-items: center; gap: 8px; }
 .archive-file .photo-thumb { width: 56px; height: 42px; }
+.journal-header, .journal-filter-actions, .journal-record-heading, .journal-pagination { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.journal-header, .journal-record-heading { justify-content: space-between; }
+.journal-header h1 { margin-bottom: 2px; }
+.journal-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; border-bottom: 1px solid var(--line); }
+.journal-tabs a { color: var(--subtle); border-radius: 8px 8px 0 0; padding: 9px 13px; font-weight: 700; }
+.journal-tabs a:hover, .journal-tabs a[aria-current] { background: #e4f1ee; color: #12463b; }
+.journal-filters, .journal-summary, .journal-add { margin-bottom: 12px; }
+.journal-fields { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.journal-fields input, .journal-fields select { min-width: 0; }
+.journal-filter-actions { margin-top: 11px; }
+.journal-summary summary, .journal-add summary, .journal-day summary { cursor: pointer; }
+.journal-summary summary .meta, .journal-day summary .meta { margin-left: 9px; white-space: nowrap; }
+.journal-summary[open] summary, .journal-add[open] summary { margin-bottom: 12px; }
+.journal-days { display: grid; gap: 9px; margin-bottom: 12px; }
+.journal-day { padding: 0; }
+.journal-day > summary { padding: 11px 15px; }
+.journal-day[open] > summary { background: #edf5f2; border-radius: 11px 11px 0 0; }
+.journal-record { padding: 9px 15px; border-top: 1px solid var(--line); }
+.journal-record h3 { margin: 0; }
+.journal-record p, .journal-record .photo-strip { margin-bottom: 4px; }
+.journal-record-heading .text-link { font-size: 13px; }
+.journal-tags { display: flex; flex-wrap: wrap; list-style: none; gap: 6px; padding: 0; margin: 5px 0; }
+.journal-tags li { display: inline-flex; gap: 6px; padding: 3px 7px; border-radius: 5px; background: #edf4f2; font-size: 13px; }
+.journal-note { font-size: 14px; }
+.journal-pagination { justify-content: center; margin: 0 0 15px; }
+@media (max-width: 650px) {
+  .journal-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .journal-record { padding-inline: 10px; }
+}

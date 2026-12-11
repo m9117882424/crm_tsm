@@ -2,8 +2,10 @@ import hashlib
 import secrets
 from datetime import date, time, timedelta
 from pathlib import Path
+from typing import Literal
+from urllib.parse import urlencode
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
@@ -20,6 +22,7 @@ from portal.store import (
 
 from portal.thumbnails import is_photo, message_previews, thumbnail
 from portal.work_activity import activity_chart
+from portal.work_journal import KINDS, day_heading, message_groups, work_groups
 
 HERE = Path(__file__).resolve().parent
 STATUS = {"open": "Открыта", "in_progress": "В работе", "done": "Выполнена"}
@@ -154,32 +157,49 @@ def create_app(settings=None):
         return redirect(request, f"/tasks#task-{task_id}")
 
     @app.get("/works")
-    def works_page(request: Request, start: date | None = None, end: date | None = None):
-        end = end or today()
-        start = start or end - timedelta(days=6)
+    def works_page(request: Request, start: date | None = None, end: date | None = None,
+                   view: Literal["work", "messages"] = "work",
+                   source: str = Query("", max_length=60),
+                   kind: Literal["", "installation", "service"] = "",
+                   category: str = Query("", max_length=40), q: str = Query("", max_length=120),
+                   page: int = Query(1, ge=1)):
+        current = today()
+        end = end or current
+        start = start or date.fromordinal(max(1, end.toordinal() - 6))
         if end < start:
             raise HTTPException(422, "Конец периода должен быть позже начала")
+        if category and category not in CATEGORIES:
+            raise HTTPException(422, "Неизвестная категория работ")
+        q = q.strip()
+        if view == "messages" and source == "manual":
+            source = ""
+        options = dict(start=start, end=end, view=view, source=source, kind=kind, category=category, q=q)
+
+        def journal_url(**changes):
+            params = options | changes
+            if params["view"] == "messages":
+                params.update(kind="", category="")
+                if params["source"] == "manual":
+                    params["source"] = ""
+            return portal_path(request, "/works?" + urlencode({key: val for key, val in params.items() if val}))
+
         with sessions() as db:
-            conditions = (Work.day >= start, Work.day <= end)
-            works = db.scalars(select(Work).where(*conditions).order_by(Work.day.desc(), Work.id.desc()).limit(100)).all()
-            daily = db.execute(select(Work.day, Work.category, func.sum(Work.quantity)).where(*conditions)
-                               .group_by(Work.day, Work.category).order_by(Work.day, Work.category)).all()
-            totals = {}
-            for _, category, quantity in daily:
-                totals[category] = totals.get(category, 0) + quantity
-            messages = db.scalars(select(Message).where(Message.day >= start, Message.day <= end,
-                                                        func.trim(Message.body) != "")
-                                  .order_by(Message.day.desc(), Message.id.desc()).limit(100)).all()
-            work_sources = {work.message_id for work in works if work.message_id is not None}
-            previews = message_previews(db, work_sources | {message.id for message in messages})
-        work_previews = {}
-        for work in works:
-            if work.message_id in work_sources:
-                work_sources.remove(work.message_id)
-                work_previews[work.id] = previews.get(work.message_id, [])
-        return render(request, "works.html", works=works, messages=messages, totals=sorted(totals.items()),
-                      chart=activity_chart(start, end, daily), start=start, end=end,
-                      work_previews=work_previews, previews=previews)
+            channels = db.scalars(select(Message.channel).distinct().order_by(Message.channel)).all()
+            choices = {key: settings.channel_labels.get(key, "Telegram") for key in channels}
+            if view == "messages":
+                groups, page, total_pages = message_groups(db, start, end, source, q, page)
+                ids = {entry.id for entries in groups.values() for entry in entries}
+                chart = None
+                totals = {}
+            else:
+                groups, daily, totals, page, total_pages = work_groups(db, start, end, source, kind, category, q, page)
+                ids = {entry.message_id for entries in groups.values() for entry in entries if entry.message_id}
+                chart = activity_chart(start, end, daily)
+            previews = message_previews(db, ids)
+        return render(request, "works.html", groups=groups, choices=choices, kinds=KINDS,
+                      current=current, work_form_day=min(end, current), journal_url=journal_url,
+                      page=page, total_pages=total_pages, day_heading=day_heading, chart=chart,
+                      totals=totals, previews=previews, **options)
 
     @app.get("/reports")
     def report_page(request: Request, day: date | None = None):
