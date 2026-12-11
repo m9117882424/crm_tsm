@@ -1,3 +1,4 @@
+import hashlib
 import secrets
 from datetime import date, time, timedelta
 from pathlib import Path
@@ -11,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from portal.config import CATEGORIES, MODULES, Settings
+from portal.contact import WEBHOOK, register_contact
 from portal.reports import DEFAULT_SEND_AT, SCHEDULE_ID, local_now, queue_report, report_body, save_schedule
 from portal.store import (
     Attachment, Delivery, Message, ReportDelivery, ReportSchedule, Task, Work, connect, file_path, store_file,
@@ -33,18 +35,39 @@ def today():
 
 def create_app(settings=None):
     settings = settings or Settings.from_env()
-    if not settings.password:
+    if not (settings.password or settings.password_hash):
         raise ValueError("Укажите PORTAL_PASSWORD")
     sessions = connect(settings)
     csrf_token = secrets.token_urlsafe(32)
-    basic = HTTPBasic()
+    basic = HTTPBasic(auto_error=False)
     templates = Jinja2Templates(directory=HERE / "templates")
 
-    def authenticate(credentials: HTTPBasicCredentials = Depends(basic)):
-        user_ok = secrets.compare_digest(credentials.username.encode(), settings.username.encode())
-        password_ok = secrets.compare_digest(credentials.password.encode(), settings.password.encode())
-        if not (user_ok and password_ok):
-            raise HTTPException(401, "Требуется вход", headers={"WWW-Authenticate": "Basic"})
+    def local_path(request: Request):
+        return request.url.path.removeprefix(request.scope.get("root_path", ""))
+
+    def portal_path(request: Request, path: str):
+        return request.scope.get("root_path", "").rstrip("/") + path
+
+    def redirect(request: Request, path: str):
+        return RedirectResponse(portal_path(request, path), 303)
+
+    templates.env.globals.update(portal_path=portal_path, local_path=local_path)
+
+    def authenticate(request: Request, credentials: HTTPBasicCredentials | None = Depends(basic)):
+        if request.method == "POST" and local_path(request) == WEBHOOK:
+            return
+        if credentials:
+            user_ok = secrets.compare_digest(credentials.username.encode(), settings.username.encode())
+            password = credentials.password.encode()
+            if settings.password_hash:
+                method, iterations, salt, digest = settings.password_hash.split("$", 3)
+                computed = hashlib.pbkdf2_hmac("sha256", password, bytes.fromhex(salt), int(iterations)).hex()
+                password_ok = method == "pbkdf2-sha256" and secrets.compare_digest(computed, digest)
+            else:
+                password_ok = secrets.compare_digest(password, settings.password.encode())
+            if user_ok and password_ok:
+                return
+        raise HTTPException(401, "Требуется вход", headers={"WWW-Authenticate": "Basic"})
 
     def protect(csrf: str = Form(..., max_length=128)):
         if not secrets.compare_digest(csrf.encode(), csrf_token.encode()):
@@ -99,7 +122,7 @@ def create_app(settings=None):
                       can_deliver=bool(settings.destinations and settings.telegram_token))
 
     @app.post("/tasks", dependencies=[Depends(protect)])
-    def new_task(title: str = Form(..., max_length=180), details: str = Form("", max_length=3500),
+    def new_task(request: Request, title: str = Form(..., max_length=180), details: str = Form("", max_length=3500),
                  due: str = Form("", max_length=10), destination: str = Form("", max_length=150)):
         if not title.strip():
             raise HTTPException(422, "Введите название задачи")
@@ -116,10 +139,10 @@ def create_app(settings=None):
             if destination:
                 db.add(Delivery(task_id=task.id, destination=destination,
                                 chat_id=str(settings.destinations[destination])))
-        return RedirectResponse(f"/tasks#task-{task.id}", 303)
+        return redirect(request, f"/tasks#task-{task.id}")
 
     @app.post("/tasks/{task_id}/status", dependencies=[Depends(protect)])
-    def task_status(task_id: int, status: str = Form(...)):
+    def task_status(request: Request, task_id: int, status: str = Form(...)):
         if status not in STATUS:
             raise HTTPException(422, "Неизвестный статус")
         with sessions.begin() as db:
@@ -127,7 +150,7 @@ def create_app(settings=None):
             if not task:
                 raise HTTPException(404, "Задача не найдена")
             task.status = status
-        return RedirectResponse(f"/tasks#task-{task_id}", 303)
+        return redirect(request, f"/tasks#task-{task_id}")
 
     @app.get("/works")
     def works_page(request: Request, start: date | None = None, end: date | None = None):
@@ -166,17 +189,17 @@ def create_app(settings=None):
                       can_deliver=bool(settings.destinations and settings.telegram_token))
 
     @app.post("/reports/send", dependencies=[Depends(protect)])
-    def send_report(day: date = Form(...), destination: str = Form(..., max_length=150)):
+    def send_report(request: Request, day: date = Form(...), destination: str = Form(..., max_length=150)):
         if day > today():
             raise HTTPException(422, "Выберите текущую или прошедшую дату")
         if not settings.telegram_token or destination not in settings.destinations:
             raise HTTPException(422, "Получатель недоступен")
         with sessions.begin() as db:
             queue_report(db, day, destination, str(settings.destinations[destination]), "manual")
-        return RedirectResponse(f"/reports?day={day.isoformat()}#report-history", 303)
+        return redirect(request, f"/reports?day={day.isoformat()}#report-history")
 
     @app.post("/reports/schedule", dependencies=[Depends(protect)])
-    def report_schedule(send_at: time = Form(...), destination: str = Form("", max_length=150),
+    def report_schedule(request: Request, send_at: time = Form(...), destination: str = Form("", max_length=150),
                         enabled: bool = Form(False)):
         if send_at.tzinfo or send_at.second or send_at.microsecond:
             raise HTTPException(422, "Укажите время в формате ЧЧ:ММ по Стамбулу")
@@ -190,7 +213,7 @@ def create_app(settings=None):
                 schedule = db.get(ReportSchedule, SCHEDULE_ID, with_for_update=True)
                 if schedule:
                     schedule.enabled = False
-        return RedirectResponse("/reports#report-schedule", 303)
+        return redirect(request, "/reports#report-schedule")
 
     @app.get("/messages/{record_id}")
     def message_page(request: Request, record_id: int):
@@ -209,7 +232,7 @@ def create_app(settings=None):
                       files={attachment.digest: attachment for attachment in files}.values(), related=related)
 
     @app.post("/works", dependencies=[Depends(protect)])
-    def new_work(day: date = Form(...), object_key: str = Form(..., max_length=120),
+    def new_work(request: Request, day: date = Form(...), object_key: str = Form(..., max_length=120),
                  category: str = Form(...), quantity: int = Form(1, ge=1, le=100),
                  occurrence: int = Form(1, ge=1, le=100), notes: str = Form("", max_length=2500),
                  message_id: str = Form("", max_length=20)):
@@ -235,7 +258,7 @@ def create_app(settings=None):
         except IntegrityError:
             raise HTTPException(409, "Такая работа уже внесена. Для отдельного повторного выезда измените номер работы за день.") from None
         destination = f"/messages/{source_id}" if source_id else f"/works?start={day}&end={day}"
-        return RedirectResponse(destination, 303)
+        return redirect(request, destination)
 
     @app.get("/files")
     def files_page(request: Request):
@@ -245,7 +268,7 @@ def create_app(settings=None):
         return render(request, "files.html", files=files)
 
     @app.post("/files", dependencies=[Depends(protect)])
-    def upload(file: UploadFile = File(...), task_id: str = Form("", max_length=12)):
+    def upload(request: Request, file: UploadFile = File(...), task_id: str = Form("", max_length=12)):
         if task_id and not task_id.isdecimal():
             raise HTTPException(422, "Некорректный номер задачи")
         with sessions.begin() as db:
@@ -259,7 +282,7 @@ def create_app(settings=None):
             if task:
                 attachment.task_id = task.id
             db.add(attachment)
-        return RedirectResponse(f"/tasks#task-{task.id}" if task else "/files", 303)
+        return redirect(request, f"/tasks#task-{task.id}" if task else "/files")
 
     @app.get("/files/{file_id}")
     def download(file_id: int):
@@ -269,8 +292,5 @@ def create_app(settings=None):
             raise HTTPException(404, "Файл не найден")
         return FileResponse(path, media_type="application/octet-stream", filename=item.filename)
 
-    @app.get("/contact-center")
-    def contact_center(request: Request):
-        return render(request, "contact.html", link=settings.links.get("contact_center"))
-
+    register_contact(app, settings, sessions, render, protect, redirect)
     return app

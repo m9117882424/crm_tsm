@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Сообщение из чата{% endblock %}
 {% block body %}
-<header><a class="text-link" href="/works?start={{ record.day }}&amp;end={{ record.day }}">← Работы за {{ record.day.strftime('%d.%m.%Y') }}</a><h1>Сообщение из чата</h1></header>
+<header><a class="text-link" href="{{ portal_path(request, '/works?start=') }}{{ record.day }}&amp;end={{ record.day }}">← Работы за {{ record.day.strftime('%d.%m.%Y') }}</a><h1>Сообщение из чата</h1></header>
 <div class="two-columns">
 <section class="panel"><h2>Подтвердить работу</h2>{% include "work_form.html" %}</section>
 <section class="panel">
@@ -10,7 +10,7 @@
 {% if source.body %}<div class="row"><div class="meta">{{ source.day.strftime('%d.%m.%Y') }}{% if source.author %} · {{ source.author }}{% endif %}</div><p class="message">{{ source.body }}</p></div>{% endif %}
 {% if source.media_error %}<p class="hint">Одно из вложений недоступно.</p>{% endif %}
 {% endfor %}
-{% for file in files %}<a class="text-link" href="/files/{{ file.id }}">{{ file.filename }} ↓</a>{% endfor %}
+{% for file in files %}<a class="text-link" href="{{ portal_path(request, '/files/') }}{{ file.id }}">{{ file.filename }} ↓</a>{% endfor %}
 {% if related %}<h3>Внесено в итоги</h3><ul>{% for work in related %}<li>{{ work.object_key }} · {{ categories[work.category] }} · {{ work.quantity }}</li>{% endfor %}</ul>{% endif %}
 </section>
 </div>

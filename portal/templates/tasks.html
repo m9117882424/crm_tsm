@@ -5,7 +5,7 @@
 <div class="two-columns">
 <section id="new-task" class="panel">
 <h2>Новая задача</h2>
-<form method="post" action="/tasks" class="stack">
+<form method="post" action="{{ portal_path(request, '/tasks') }}" class="stack">
 <input type="hidden" name="csrf" value="{{ csrf }}">
 <label>Название<input name="title" maxlength="180" required placeholder="Например, проверить трекер на погрузчике"></label>
 <label>Описание<textarea name="details" maxlength="3500" rows="4"></textarea></label>
@@ -27,12 +27,12 @@
   <h3>{{ task.title }}</h3>
   {% if task.details %}<p class="message">{{ task.details }}</p>{% endif %}
   {% if delivery %}<p class="hint">{{ delivery.destination }} · {{ delivery_labels[delivery.state] }}</p>{% endif %}
-  {% for file in files if file.task_id == task.id %}<a class="text-link" href="/files/{{ file.id }}">{{ file.filename }}</a>{% endfor %}
-  <form method="post" action="/tasks/{{ task.id }}/status" class="inline">
+  {% for file in files if file.task_id == task.id %}<a class="text-link" href="{{ portal_path(request, '/files/') }}{{ file.id }}">{{ file.filename }}</a>{% endfor %}
+  <form method="post" action="{{ portal_path(request, '/tasks/') }}{{ task.id }}/status" class="inline">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>Статус<select name="status">{% for key, label in status_labels.items() %}<option value="{{ key }}" {% if task.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
     <button class="secondary">Сохранить</button>
-    <a class="text-link" href="/files?task={{ task.id }}">Прикрепить файл</a>
+    <a class="text-link" href="{{ portal_path(request, '/files?task=') }}{{ task.id }}">Прикрепить файл</a>
   </form>
 </article>
 {% else %}

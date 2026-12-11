@@ -53,6 +53,8 @@ class Settings:
     links: dict
     destinations: dict
     telegram_token: str | None
+    password_hash: str | None = None
+    contact_webhook_token: str | None = None
 
     @classmethod
     def from_env(cls):
@@ -73,4 +75,5 @@ class Settings:
             data, database,
             os.getenv("PORTAL_USER", "admin"), os.getenv("PORTAL_PASSWORD", ""),
             links, destinations, os.getenv("PORTAL_TELEGRAM_TOKEN"),
+            os.getenv("PORTAL_PASSWORD_HASH"), os.getenv("PORTAL_CONTACT_WEBHOOK_TOKEN"),
         )

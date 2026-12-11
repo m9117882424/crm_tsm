@@ -105,8 +105,10 @@ class Attachment(Model):
 
 
 def connect(settings):
+    from portal import contact_models  # Register contact-center tables before schema creation.
+
     settings.data.mkdir(mode=0o700, parents=True, exist_ok=True)
-    engine = create_engine(settings.database, pool_pre_ping=True)
+    engine = create_engine(settings.database, pool_pre_ping=True, hide_parameters=True)
     with engine.begin() as connection:
         connection.execute(text("SELECT pg_advisory_xact_lock(2730951036)"))
         Model.metadata.create_all(connection)

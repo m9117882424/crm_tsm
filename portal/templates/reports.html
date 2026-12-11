@@ -6,14 +6,14 @@
 <div class="two-columns">
 <section class="panel">
   <h2>Сформировать отчёт</h2>
-  <form action="/reports" method="get" class="inline">
+  <form action="{{ portal_path(request, '/reports') }}" method="get" class="inline">
     <label>Дата отчёта<input type="date" name="day" value="{{ day }}" max="{{ current }}" required></label>
     <button class="secondary">Сформировать</button>
   </form>
   <h3 class="report-preview-heading">Предпросмотр за {{ day.strftime('%d.%m.%Y') }}</h3>
   <div class="report-preview message">{{ body }}</div>
   {% if can_deliver %}
-  <form method="post" action="/reports/send" class="stack">
+  <form method="post" action="{{ portal_path(request, '/reports/send') }}" class="stack">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="day" value="{{ day }}">
     <label>Получатель<select name="destination" required>
@@ -28,7 +28,7 @@
   <h2>Расписание</h2>
   <p>Ежедневно за предыдущий календарный день. Время — по Стамбулу.</p>
   {% if can_deliver or schedule %}
-  <form method="post" action="/reports/schedule" class="stack">
+  <form method="post" action="{{ portal_path(request, '/reports/schedule') }}" class="stack">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label class="toggle"><input type="checkbox" name="enabled" value="true" {% if schedule and schedule.enabled and can_deliver %}checked{% endif %}> Автоматическая отправка</label>
     <label>Время отправки<input type="time" name="send_at" value="{{ send_at.strftime('%H:%M') }}" required></label>

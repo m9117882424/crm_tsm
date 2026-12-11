@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Обзор{% endblock %} · EquipPulse</title>
-<link rel="stylesheet" href="/static/portal.css">
+<link rel="stylesheet" href="{{ portal_path(request, '/static/portal.css') }}">
 </head>
 <body>
 <aside class="sidebar">
-  <a class="brand" href="/"><span class="logo" aria-hidden="true">EP</span><span>EquipPulse<small>Портал отдела</small></span></a>
+  <a class="brand" href="{{ portal_path(request, '/') }}"><span class="logo" aria-hidden="true">EP</span><span>EquipPulse<small>Портал отдела</small></span></a>
   <nav aria-label="Разделы портала">
     <div class="nav-label">Рабочее пространство</div>
     {% for path, label, icon in [("/", "Обзор", "◈"), ("/tasks", "Задачи", "▣"), ("/works", "Работы и итоги", "▤"), ("/reports", "Отчёты в Telegram", "↗"), ("/files", "Файлы и фото", "□"), ("/contact-center", "Колл-центр", "◉")] %}
-    {% set current = request.url.path == path or (path == "/works" and request.url.path.startswith("/messages/")) %}
-    <a href="{{ path }}" {% if current %}aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ label }}</a>
+    {% set current = local_path(request) == path or (path == "/works" and local_path(request).startswith("/messages/")) %}
+    <a href="{{ portal_path(request, path) }}" {% if current %}aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ label }}</a>
     {% endfor %}
   </nav>
   <div class="sidebar-footer">Автоматизация&nbsp;производства</div>

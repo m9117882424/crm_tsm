@@ -1,9 +1,77 @@
 {% extends "base.html" %}
 {% block title %}Колл-центр{% endblock %}
 {% block body %}
-<header><div class="eyebrow">Рабочее место оператора</div><h1>Колл-центр</h1></header>
+<header><div class="eyebrow">Рабочее место оператора</div><h1>Колл-центр</h1>
+<p>Карточки сотрудников, входящие звонки и история обращений.</p></header>
+<div class="two-columns">
+<div class="stack">
 <section class="panel">
-{% if link %}<h2>Система колл-центра</h2><a class="button" href="{{ link }}" target="_blank" rel="noopener noreferrer">Открыть ↗</a>
-{% else %}<h2>Система ещё не подключена</h2><p>После подключения здесь будет вход в действующий колл-центр.</p>{% endif %}
+<h2>Поиск сотрудника</h2>
+<form action="{{ portal_path(request, '/contact-center') }}" class="stack">
+  {% if active_call %}<input name="call" type="hidden" value="{{ active_call.id }}">{% endif %}
+  <label>Пропуск, фамилия или телефон<input name="q" value="{{ q }}" maxlength="100" minlength="2" required autocomplete="off"></label>
+  <button class="secondary">Найти</button>
+</form>
+{% for item in results %}
+  <div class="row"><a class="text-link" href="{{ portal_path(request, card_url(item.pass_id, active_call.id if active_call else '')) }}">{{ item.surname or item.pass_id }}</a>
+  <div class="meta">Пропуск {{ item.pass_id }}{% if item.department %} · {{ item.department }}{% endif %}</div></div>
+{% else %}{% if q %}<p class="hint">Совпадений нет.</p>{% endif %}{% endfor %}
 </section>
+<section class="panel">
+<h2>Последние звонки</h2>
+<p id="call-notice" class="hint" aria-live="polite"></p>
+<ul id="contact-call-list" class="contact-call-list" data-list-url="{{ portal_path(request, '/contact-center/calls') }}" data-page-url="{{ portal_path(request, '/contact-center') }}">
+{% for call, surname in calls %}
+<li class="row"><a class="text-link" href="{{ portal_path(request, card_url('', call.id)) }}">{{ surname or call.number or "Номер скрыт" }}</a>
+<div class="meta">{{ display_time(call.ts) }} · {{ call.result or ("Входящий" if call.event == "call_started" else "Завершён") }}</div></li>
+{% else %}<li class="hint">Звонков пока нет.</li>{% endfor %}
+</ul>
+</section>
+</div>
+<section class="panel">
+{% if active_call %}<div class="report-preview">
+  <strong>Выбранный звонок · {{ active_call.number or 'Номер скрыт' }}</strong>
+  <p class="hint">{{ display_time(active_call.ts) }}{% if not active_call.pass_id %} · Найдите сотрудника и привяжите номер{% endif %}</p>
+</div>{% endif %}
+{% if employee %}
+<h2>{{ employee.surname or employee.pass_id }}</h2>
+<p class="meta">Пропуск {{ employee.pass_id }}{% if employee.department %} · {{ employee.department }}{% endif %}</p>
+{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+<form method="post" action="{{ portal_path(request, '/contact-center/person') }}" class="stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="pass_id" value="{{ employee.pass_id }}">
+  <input type="hidden" name="call_id" value="{{ active_call.id if active_call else '' }}">
+  <label>Телефон<input name="number" type="tel" maxlength="80" value="{{ employee.phone }}"></label>
+  <label>Фамилия<input name="surname" maxlength="150" value="{{ employee.surname }}" required></label>
+  <label>Отдел или дирекция<input name="department" maxlength="250" value="{{ employee.department }}"></label>
+  <button class="secondary">Сохранить карточку</button>
+</form>
+{% if active_call and active_call.number and active_call.pass_id != employee.pass_id %}
+<form method="post" action="{{ portal_path(request, '/contact-center/link') }}" class="contact-section">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="pass_id" value="{{ employee.pass_id }}">
+  <input type="hidden" name="call_id" value="{{ active_call.id }}">
+  <button class="secondary">Привязать номер звонка к карточке</button>
+</form>
+{% endif %}
+<h3 class="contact-section">Новое обращение</h3>
+<form method="post" action="{{ portal_path(request, '/contact-center/appeal') }}" class="stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="pass_id" value="{{ employee.pass_id }}">
+  <input type="hidden" name="call_id" value="{{ active_call.id if active_call else '' }}">
+  <label>Описание обращения<textarea name="body" rows="3" maxlength="3000" required></textarea></label>
+  <button>Добавить обращение</button>
+</form>
+<h3 class="contact-section">История обращений</h3>
+{% for item in appeals %}<div class="row"><div class="meta">{{ display_time(item.created_at) }} · {{ item.author }}</div><p class="message">{{ item.body }}</p></div>
+{% else %}<p class="hint">Обращений пока нет.</p>{% endfor %}
+<h3 class="contact-section">История звонков</h3>
+{% for item in history %}<div class="row">{{ item.number or "Номер скрыт" }}<div class="meta">{{ display_time(item.ts) }} · {{ item.result or ("Входящий" if item.event == "call_started" else "Завершён") }}</div></div>
+{% else %}<p class="hint">Звонков пока нет.</p>{% endfor %}
+{% else %}
+<h2>Карточка сотрудника</h2><p class="hint">Выберите сотрудника из результатов поиска или откройте звонок.</p>
+{% endif %}
+</section>
+</div>
+<script defer src="{{ portal_path(request, '/static/contact.js') }}"></script>
 {% endblock %}

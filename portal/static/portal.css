@@ -116,3 +116,5 @@ textarea { resize: vertical; }
 .work-chart-values table { margin-top: 8px; border-collapse: collapse; width: 100%; color: var(--ink); }
 .work-chart-values th, .work-chart-values td { padding: 5px; text-align: left; border-bottom: 1px solid var(--line); }
 .work-chart-values th[scope=row] { font-weight: 500; }
+.contact-call-list { padding: 0; list-style: none; }
+.contact-section { margin-top: 20px; }
