@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Отчёты в Telegram{% endblock %}
+{% block body %}
+<header><div class="eyebrow">Работы отдела</div><h1>Ежедневный отчёт в Telegram</h1>
+<p>Сводка по подтверждённым работам из портала. На каждый день и чат сохраняется один отчёт.</p></header>
+<div class="two-columns">
+<section class="panel">
+  <h2>Сформировать отчёт</h2>
+  <form action="/reports" method="get" class="inline">
+    <label>Дата отчёта<input type="date" name="day" value="{{ day }}" max="{{ current }}" required></label>
+    <button class="secondary">Сформировать</button>
+  </form>
+  <h3 class="report-preview-heading">Предпросмотр за {{ day.strftime('%d.%m.%Y') }}</h3>
+  <div class="report-preview message">{{ body }}</div>
+  {% if can_deliver %}
+  <form method="post" action="/reports/send" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="day" value="{{ day }}">
+    <label>Получатель<select name="destination" required>
+      <option value="">Выберите чат</option>
+      {% for name in destinations %}<option value="{{ name }}" {% if schedule and schedule.destination == name %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <button>Отправить в Telegram</button>
+  </form>
+  {% else %}<p class="hint">Для отправки подключите Telegram-бота и добавьте получателей.</p>{% endif %}
+</section>
+<section class="panel" id="report-schedule">
+  <h2>Расписание</h2>
+  <p>Ежедневно за предыдущий календарный день. Время — по Стамбулу.</p>
+  {% if can_deliver or schedule %}
+  <form method="post" action="/reports/schedule" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="toggle"><input type="checkbox" name="enabled" value="true" {% if schedule and schedule.enabled and can_deliver %}checked{% endif %}> Автоматическая отправка</label>
+    <label>Время отправки<input type="time" name="send_at" value="{{ send_at.strftime('%H:%M') }}" required></label>
+    <label>Чат для автоматической отправки<select name="destination">
+      <option value="">Выберите чат</option>
+      {% for name in destinations %}<option value="{{ name }}" {% if schedule and schedule.destination == name %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <button class="secondary">Сохранить расписание</button>
+  </form>
+  {% if schedule and schedule.enabled %}
+  <p class="hint schedule-caption">Действует с {{ schedule.start_on.strftime('%d.%m.%Y') }} · {{ schedule.destination }}</p>
+  {% endif %}
+  {% else %}<p class="hint">Расписание доступно после подключения бота.</p>{% endif %}
+</section>
+</div>
+<section class="section panel" id="report-history">
+  <h2>История отправок</h2>
+  {% for item in history %}
+  <details class="row" {% if loop.first %}open{% endif %}>
+    <summary>{{ item.day.strftime('%d.%m.%Y') }} · {{ item.destination }} · <strong>{{ delivery_labels[item.state] }}</strong> · {{ "По расписанию" if item.trigger == "scheduled" else "Вручную" }}</summary>
+    <div class="report-preview message">{{ item.body }}</div>
+  </details>
+  {% else %}<div class="empty">Отправок пока нет.</div>{% endfor %}
+</section>
+{% endblock %}

@@ -11,7 +11,7 @@
   <a class="brand" href="/"><span class="logo" aria-hidden="true">EP</span><span>EquipPulse<small>Портал отдела</small></span></a>
   <nav aria-label="Разделы портала">
     <div class="nav-label">Рабочее пространство</div>
-    {% for path, label, icon in [("/", "Обзор", "◈"), ("/tasks", "Задачи", "▣"), ("/works", "Работы и итоги", "▤"), ("/files", "Файлы и фото", "□"), ("/contact-center", "Колл-центр", "◉")] %}
+    {% for path, label, icon in [("/", "Обзор", "◈"), ("/tasks", "Задачи", "▣"), ("/works", "Работы и итоги", "▤"), ("/reports", "Отчёты в Telegram", "↗"), ("/files", "Файлы и фото", "□"), ("/contact-center", "Колл-центр", "◉")] %}
     {% set current = request.url.path == path or (path == "/works" and request.url.path.startswith("/messages/")) %}
     <a href="{{ path }}" {% if current %}aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ label }}</a>
     {% endfor %}

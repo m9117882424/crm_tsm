@@ -1,7 +1,6 @@
 import secrets
-from datetime import date, datetime, timedelta
+from datetime import date, time, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
@@ -12,10 +11,12 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from portal.config import CATEGORIES, MODULES, Settings
-from portal.store import Attachment, Delivery, Message, Task, Work, connect, file_path, store_file
+from portal.reports import DEFAULT_SEND_AT, SCHEDULE_ID, local_now, queue_report, report_body, save_schedule
+from portal.store import (
+    Attachment, Delivery, Message, ReportDelivery, ReportSchedule, Task, Work, connect, file_path, store_file,
+)
 
 HERE = Path(__file__).resolve().parent
-TZ = ZoneInfo("Europe/Istanbul")
 STATUS = {"open": "Открыта", "in_progress": "В работе", "done": "Выполнена"}
 DELIVERY = {
     "pending": "В очереди", "sending": "Отправляется / требуется сверка",
@@ -25,7 +26,7 @@ DELIVERY = {
 
 
 def today():
-    return datetime.now(TZ).date()
+    return local_now().date()
 
 
 def create_app(settings=None):
@@ -141,6 +142,49 @@ def create_app(settings=None):
                                                         func.trim(Message.body) != "")
                                   .order_by(Message.day.desc(), Message.id.desc()).limit(100)).all()
         return render(request, "works.html", works=works, messages=messages, totals=totals, start=start, end=end)
+
+    @app.get("/reports")
+    def report_page(request: Request, day: date | None = None):
+        current = today()
+        day = day or current - timedelta(days=1)
+        if day > current:
+            raise HTTPException(422, "Выберите текущую или прошедшую дату")
+        with sessions() as db:
+            schedule = db.get(ReportSchedule, SCHEDULE_ID)
+            history = db.scalars(select(ReportDelivery)
+                                 .order_by(ReportDelivery.id.desc()).limit(20)).all()
+            body = report_body(db, day)
+        return render(request, "reports.html", day=day, current=current, schedule=schedule,
+                      send_at=schedule.send_at if schedule else DEFAULT_SEND_AT, body=body, history=history,
+                      destinations=settings.destinations,
+                      can_deliver=bool(settings.destinations and settings.telegram_token))
+
+    @app.post("/reports/send", dependencies=[Depends(protect)])
+    def send_report(day: date = Form(...), destination: str = Form(..., max_length=150)):
+        if day > today():
+            raise HTTPException(422, "Выберите текущую или прошедшую дату")
+        if not settings.telegram_token or destination not in settings.destinations:
+            raise HTTPException(422, "Получатель недоступен")
+        with sessions.begin() as db:
+            queue_report(db, day, destination, str(settings.destinations[destination]), "manual")
+        return RedirectResponse(f"/reports?day={day.isoformat()}#report-history", 303)
+
+    @app.post("/reports/schedule", dependencies=[Depends(protect)])
+    def report_schedule(send_at: time = Form(...), destination: str = Form("", max_length=150),
+                        enabled: bool = Form(False)):
+        if send_at.tzinfo or send_at.second or send_at.microsecond:
+            raise HTTPException(422, "Укажите время в формате ЧЧ:ММ по Стамбулу")
+        with sessions.begin() as db:
+            if settings.telegram_token and destination in settings.destinations:
+                save_schedule(db, destination, str(settings.destinations[destination]),
+                              send_at, enabled, local_now())
+            elif enabled:
+                raise HTTPException(422, "Для расписания нужен доступный получатель")
+            else:
+                schedule = db.get(ReportSchedule, SCHEDULE_ID, with_for_update=True)
+                if schedule:
+                    schedule.enabled = False
+        return RedirectResponse("/reports#report-schedule", 303)
 
     @app.get("/messages/{record_id}")
     def message_page(request: Request, record_id: int):

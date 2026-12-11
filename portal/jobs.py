@@ -1,14 +1,18 @@
 import argparse
 import json
 import re
+import time
 from datetime import date
 from pathlib import Path
 
 import httpx
 import psycopg
 from sqlalchemy import select, text, update
+from sqlalchemy.exc import SQLAlchemyError
 
 from portal.config import Settings
+from portal.reports import dispatch_report, local_now, queue_scheduled_report
+from portal.telegram import send_message
 from portal.store import Attachment, Delivery, Message, Task, connect, store_file
 
 
@@ -26,28 +30,12 @@ def dispatch_one(sessions, settings, client):
             if claimed.rowcount == 1:
                 task = db.get(Task, delivery.task_id)
                 break
-    state = "disabled"
-    remote_id = None
-    if str(settings.destinations.get(delivery.destination)) == delivery.chat_id:
-        state = "uncertain"
-        try:
-            lines = [f"Задача №{task.id} · {task.title}", task.details]
-            if task.due:
-                lines.append(f"Срок — {task.due:%d.%m.%Y}")
-            response = client.post(
-                f"https://api.telegram.org/bot{settings.telegram_token}/sendMessage",
-                json={"chat_id": int(delivery.chat_id), "text": "\n".join(lines).strip()},
-            )
-            reply = response.json()
-            if response.is_success and reply.get("ok") is True:
-                result = reply["result"]
-                if str(result["chat"]["id"]) == delivery.chat_id:
-                    remote_id = str(result["message_id"])
-                    state = "delivered"
-            elif reply.get("ok") is False and 400 <= response.status_code < 500:
-                state = "rejected"
-        except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
-            pass
+    lines = [f"Задача №{task.id} · {task.title}", task.details]
+    if task.due:
+        lines.append(f"Срок — {task.due:%d.%m.%Y}")
+    state, remote_id = send_message(
+        settings, client, delivery.destination, delivery.chat_id, "\n".join(lines).strip(),
+    )
     with sessions.begin() as db:
         db.execute(update(Delivery).where(Delivery.id == delivery.id).values(state=state, remote_id=remote_id))
     return state
@@ -133,12 +121,30 @@ def import_archive(sessions, settings, channel, index, media_root):
                     attachment.message_id = record.id
                     db.add(attachment)
 
+def report_worker(sessions, settings):
+    if not settings.telegram_token or not settings.destinations:
+        raise ValueError("Настройте бота и список получателей")
+    with httpx.Client(timeout=20) as client:
+        while True:
+            try:
+                queue_scheduled_report(sessions, settings, local_now())
+                result = dispatch_report(sessions, settings, client)
+                if result:
+                    print(f"report delivery: {result}", flush=True)
+                    continue
+            except SQLAlchemyError:
+                # Avoid writing database parameters or notification content to the service log.
+                print("report worker: PostgreSQL temporarily unavailable", flush=True)
+            time.sleep(10)
+
+
 def main():
     import os
 
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("dispatch-one")
+    commands.add_parser("report-worker")
     importer = commands.add_parser("import-ops")
     importer.add_argument("channel", help="Согласованный ID чата из ops.channels")
     importer.add_argument("start", type=date.fromisoformat)
@@ -148,13 +154,15 @@ def main():
     archive.add_argument("index", type=Path)
     archive.add_argument("media_root", type=Path)
     args = parser.parse_args()
-    if args.command != "dispatch-one" and not re.fullmatch(r"-?\d+", args.channel):
+    if args.command in {"import-archive", "import-ops"} and not re.fullmatch(r"-?\d+", args.channel):
         parser.error("Проверьте ID чата")
     settings = Settings.from_env()
     sessions = connect(settings)
     if args.command == "dispatch-one":
         with httpx.Client(timeout=20) as client:
             print(dispatch_one(sessions, settings, client) or "empty")
+    elif args.command == "report-worker":
+        report_worker(sessions, settings)
     elif args.command == "import-archive":
         import_archive(sessions, settings, args.channel, args.index, args.media_root)
     else:

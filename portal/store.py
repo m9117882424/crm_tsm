@@ -2,10 +2,10 @@ import hashlib
 import os
 import re
 import tempfile
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from pathlib import Path
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, Text, UniqueConstraint, create_engine, text
+from sqlalchemy import Date, DateTime, ForeignKey, String, Text, Time, UniqueConstraint, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 MAX_FILE = 20 * 1024 * 1024
@@ -66,6 +66,30 @@ class Delivery(Model):
     chat_id: Mapped[str] = mapped_column(String(30))
     state: Mapped[str] = mapped_column(String(25), default="pending", index=True)
     remote_id: Mapped[str | None] = mapped_column(String(30))
+
+
+class ReportSchedule(Model):
+    __tablename__ = "report_schedule"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    destination: Mapped[str] = mapped_column(String(150))
+    chat_id: Mapped[str] = mapped_column(String(30))
+    send_at: Mapped[time] = mapped_column(Time)
+    start_on: Mapped[date] = mapped_column(Date)
+    enabled: Mapped[bool]
+
+
+class ReportDelivery(Model):
+    __tablename__ = "report_deliveries"
+    __table_args__ = (UniqueConstraint("day", "chat_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date)
+    destination: Mapped[str] = mapped_column(String(150))
+    chat_id: Mapped[str] = mapped_column(String(30))
+    body: Mapped[str] = mapped_column(Text)
+    trigger: Mapped[str] = mapped_column(String(12))
+    state: Mapped[str] = mapped_column(String(25), default="pending", index=True)
+    remote_id: Mapped[str | None] = mapped_column(String(30))
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Attachment(Model):

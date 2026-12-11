@@ -90,3 +90,8 @@ textarea { resize: vertical; }
   .stats { gap: 5px; }
   .stat { padding: 8px; }
 }
+.report-preview-heading { margin-top: 18px; }
+.report-preview { padding: 12px; border-radius: 8px; background: var(--page); margin: 9px 0 14px; }
+.toggle { display: flex; align-items: center; }
+.toggle input { width: auto; }
+.schedule-caption { margin-top: 12px; }
