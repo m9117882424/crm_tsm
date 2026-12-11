@@ -5,3 +5,4 @@ SQLAlchemy>=2.0,<2.1
 psycopg[binary]>=3.2,<4
 python-multipart>=0.0.26,<1
 httpx>=0.28,<1
+Pillow>=12.2,<14

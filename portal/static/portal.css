@@ -118,3 +118,10 @@ textarea { resize: vertical; }
 .work-chart-values th[scope=row] { font-weight: 500; }
 .contact-call-list { padding: 0; list-style: none; }
 .contact-section { margin-top: 20px; }
+.photo-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 7px 0 8px; }
+.photo-thumb { display: inline-flex; align-items: center; justify-content: center; width: 80px; height: 58px; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--page); }
+.photo-thumb:hover { border-color: var(--green); }
+.photo-thumb img { width: 100%; height: 100%; object-fit: contain; font-size: 10px; color: var(--subtle); }
+.photo-more { display: grid; place-items: center; min-width: 34px; min-height: 34px; padding-inline: 4px; border-radius: 6px; background: var(--page); color: var(--green); font-size: 12px; font-weight: 700; text-decoration: none; }
+.archive-file { display: flex; align-items: center; gap: 8px; }
+.archive-file .photo-thumb { width: 56px; height: 42px; }

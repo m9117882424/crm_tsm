@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "thumbnails.html" import strip %}
 {% block title %}Работы и итоги{% endblock %}
 {% block body %}
 <header><div class="eyebrow">Сервис и монтаж</div><h1>Работы и итоги</h1><p>Просмотрите сообщения из рабочих чатов и внесите подтверждённые работы в сводку.</p><a class="button secondary" href="{{ portal_path(request, '/reports') }}">Ежедневный отчёт в Telegram →</a></header>
@@ -15,7 +16,10 @@
 {% for work in works %}
 <div class="row work-row"><span>{{ work.day.strftime('%d.%m.%Y') }}</span><strong>{{ work.object_key }}</strong><span>{{ categories[work.category] }} · {{ work.quantity }}</span>
 {% if work.message_id %}<a class="text-link" href="{{ portal_path(request, '/messages/') }}{{ work.message_id }}">Источник</a>{% endif %}
-{% if work.notes %}<p class="message">{{ work.notes }}</p>{% endif %}</div>
+{% if work.notes %}<p class="message">{{ work.notes }}</p>{% endif %}
+{% if work_previews.get(work.id) %}
+  {{ strip(request, work_previews[work.id], 3, portal_path(request, '/messages/' ~ work.message_id)) }}
+{% endif %}</div>
 {% endfor %}
 </section>
 <div class="two-columns">
@@ -25,6 +29,7 @@
 <article class="row">
   <div class="meta">{{ source.day.strftime('%d.%m.%Y') }}{% if channel_labels.get(source.channel) %} · {{ channel_labels[source.channel] }}{% endif %}{% if source.author %} · {{ source.author }}{% endif %}</div>
   <p class="message">{{ source.body|truncate(240) }}</p>
+  {{ strip(request, previews.get(source.id, []), 3, portal_path(request, '/messages/' ~ source.id)) }}
   <a class="text-link" href="{{ portal_path(request, '/messages/') }}{{ source.id }}">Открыть сообщение и вложения →</a>
 </article>
 {% else %}<div class="empty">Сообщений за этот период нет в архиве портала.</div>{% endfor %}

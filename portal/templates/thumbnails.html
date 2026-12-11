@@ -1,0 +1,17 @@
+{% macro tile(request, file) %}
+<a class="photo-thumb" href="{{ portal_path(request, '/files/') }}{{ file.id }}" title="Скачать фото {{ file.filename }}">
+  <img src="{{ portal_path(request, '/files/') }}{{ file.id }}/thumbnail" alt="{{ file.filename }}"
+       loading="lazy" decoding="async" width="80" height="58">
+</a>
+{% endmacro %}
+
+{% macro strip(request, photos, limit=none, more_url=none) %}
+{% if photos %}
+<div class="photo-strip">
+  {% for photo in (photos[:limit] if limit is not none else photos) %}{{ tile(request, photo) }}{% endfor %}
+  {% if limit is not none and photos|length > limit and more_url %}
+  <a class="photo-more" href="{{ more_url }}" aria-label="Открыть остальные фотографии">+{{ photos|length - limit }}</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endmacro %}

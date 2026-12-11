@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "thumbnails.html" import tile %}
 {% block title %}Файлы и фото{% endblock %}
 {% block body %}
 <header><div class="eyebrow">Архив отдела</div><h1>Файлы и фото</h1><p>Загрузки сотрудников и вложения из рабочих чатов.</p></header>
@@ -9,8 +10,8 @@
 <label>Номер задачи, если нужно прикрепить файл<input name="task_id" type="number" min="1" value="{{ request.query_params.get('task', '') }}"></label>
 <button>Загрузить</button></form></section>
 <section class="panel"><h2>Последние файлы</h2>
-{% for file in files %}<div class="row"><a class="text-link" href="{{ portal_path(request, '/files/') }}{{ file.id }}">{{ file.filename }} ↓</a><div class="meta">{{ (file.size / 1024)|round(1) }} КБ ·
-{% if file.message_id %}<a href="{{ portal_path(request, '/messages/') }}{{ file.message_id }}">Из чата</a>{% elif file.task_id %}<a href="{{ portal_path(request, '/tasks#task-') }}{{ file.task_id }}">Задача №{{ file.task_id }}</a>{% else %}Ручная загрузка{% endif %}</div></div>
+{% for file in files %}<div class="row archive-file">{% if is_photo(file.filename) %}{{ tile(request, file) }}{% endif %}<div><a class="text-link" href="{{ portal_path(request, '/files/') }}{{ file.id }}">{{ file.filename }} ↓</a><div class="meta">{{ (file.size / 1024)|round(1) }} КБ ·
+{% if file.message_id %}<a href="{{ portal_path(request, '/messages/') }}{{ file.message_id }}">Из чата</a>{% elif file.task_id %}<a href="{{ portal_path(request, '/tasks#task-') }}{{ file.task_id }}">Задача №{{ file.task_id }}</a>{% else %}Ручная загрузка{% endif %}</div></div></div>
 {% else %}<div class="empty">Файлов пока нет.</div>{% endfor %}</section>
 </div>
 {% endblock %}

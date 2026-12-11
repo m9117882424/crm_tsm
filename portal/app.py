@@ -18,6 +18,7 @@ from portal.store import (
     Attachment, Delivery, Message, ReportDelivery, ReportSchedule, Task, Work, connect, file_path, store_file,
 )
 
+from portal.thumbnails import is_photo, message_previews, thumbnail
 from portal.work_activity import activity_chart
 
 HERE = Path(__file__).resolve().parent
@@ -51,7 +52,7 @@ def create_app(settings=None):
     def redirect(request: Request, path: str):
         return RedirectResponse(portal_path(request, path), 303)
 
-    templates.env.globals.update(portal_path=portal_path, local_path=local_path)
+    templates.env.globals.update(portal_path=portal_path, local_path=local_path, is_photo=is_photo)
 
     def authenticate(request: Request, credentials: HTTPBasicCredentials | None = Depends(basic)):
         if request.method == "POST" and local_path(request) == WEBHOOK:
@@ -169,8 +170,16 @@ def create_app(settings=None):
             messages = db.scalars(select(Message).where(Message.day >= start, Message.day <= end,
                                                         func.trim(Message.body) != "")
                                   .order_by(Message.day.desc(), Message.id.desc()).limit(100)).all()
+            work_sources = {work.message_id for work in works if work.message_id is not None}
+            previews = message_previews(db, work_sources | {message.id for message in messages})
+        work_previews = {}
+        for work in works:
+            if work.message_id in work_sources:
+                work_sources.remove(work.message_id)
+                work_previews[work.id] = previews.get(work.message_id, [])
         return render(request, "works.html", works=works, messages=messages, totals=sorted(totals.items()),
-                      chart=activity_chart(start, end, daily), start=start, end=end)
+                      chart=activity_chart(start, end, daily), start=start, end=end,
+                      work_previews=work_previews, previews=previews)
 
     @app.get("/reports")
     def report_page(request: Request, day: date | None = None):
@@ -229,7 +238,7 @@ def create_app(settings=None):
             files = db.scalars(select(Attachment).where(Attachment.message_id.in_(source_ids))).all()
             related = db.scalars(select(Work).where(Work.message_id.in_(source_ids))).all()
         return render(request, "message.html", record=record, sources=sources,
-                      files={attachment.digest: attachment for attachment in files}.values(), related=related)
+                      files=list({attachment.digest: attachment for attachment in files}.values()), related=related)
 
     @app.post("/works", dependencies=[Depends(protect)])
     def new_work(request: Request, day: date = Form(...), object_key: str = Form(..., max_length=120),
@@ -291,6 +300,15 @@ def create_app(settings=None):
         if not item or not (path := file_path(settings, item.digest)).is_file():
             raise HTTPException(404, "Файл не найден")
         return FileResponse(path, media_type="application/octet-stream", filename=item.filename)
+
+    @app.get("/files/{file_id}/thumbnail")
+    def file_thumbnail(file_id: int):
+        with sessions() as db:
+            item = db.get(Attachment, file_id)
+        preview = thumbnail(settings, item) if item else None
+        if preview is None:
+            raise HTTPException(404, "У этого файла нет превью")
+        return FileResponse(preview, media_type="image/jpeg")
 
     register_contact(app, settings, sessions, render, protect, redirect)
     return app
