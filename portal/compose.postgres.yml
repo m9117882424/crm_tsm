@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: crm_portal
+      POSTGRES_USER: crm_portal
+      POSTGRES_PASSWORD: ${PORTAL_DB_PASSWORD:?Set PORTAL_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - crm_portal_postgres:/var/lib/postgresql/data
+volumes:
+  crm_portal_postgres:

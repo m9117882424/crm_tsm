@@ -1,0 +1,7 @@
+fastapi>=0.115,<1
+uvicorn>=0.32,<1
+Jinja2>=3.1.6,<4
+SQLAlchemy>=2.0,<2.1
+psycopg[binary]>=3.2,<4
+python-multipart>=0.0.26,<1
+httpx>=0.28,<1

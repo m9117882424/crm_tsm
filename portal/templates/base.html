@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Обзор{% endblock %} · EquipPulse</title>
+<link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="/"><span class="logo" aria-hidden="true">EP</span><span>EquipPulse<small>Портал отдела</small></span></a>
+  <nav aria-label="Разделы портала">
+    <div class="nav-label">Рабочее пространство</div>
+    {% for path, label, icon in [("/", "Обзор", "◈"), ("/tasks", "Задачи", "▣"), ("/works", "Работы и итоги", "▤"), ("/files", "Файлы и фото", "□"), ("/contact-center", "Колл-центр", "◉")] %}
+    {% set current = request.url.path == path or (path == "/works" and request.url.path.startswith("/messages/")) %}
+    <a href="{{ path }}" {% if current %}aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="sidebar-footer">Автоматизация&nbsp;производства</div>
+</aside>
+<main>
+  <div class="topbar"><span>Портал отдела</span><span>Рабочая зона</span></div>
+  <div class="page">{% block body %}{% endblock %}</div>
+</main>
+</body>
+</html>

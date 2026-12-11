@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Задачи{% endblock %}
+{% block body %}
+<header><div class="eyebrow">Работа команды</div><h1>Задачи</h1><p>Сроки, статусы и доставка в Telegram.</p></header>
+<div class="two-columns">
+<section id="new-task" class="panel">
+<h2>Новая задача</h2>
+<form method="post" action="/tasks" class="stack">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Название<input name="title" maxlength="180" required placeholder="Например, проверить трекер на погрузчике"></label>
+<label>Описание<textarea name="details" maxlength="3500" rows="4"></textarea></label>
+<label>Срок<input type="date" name="due"></label>
+<label>Получатель в Telegram
+<select name="destination" {% if not can_deliver %}disabled{% endif %}>
+<option value="">Сохранить в портале</option>
+{% if can_deliver %}{% for name in destinations %}<option value="{{ name }}">{{ name }}</option>{% endfor %}{% endif %}
+</select></label>
+{% if not can_deliver %}<p class="hint">Отправка доступна после подключения бота и получателей.</p>{% endif %}
+<button>Создать задачу</button>
+</form>
+</section>
+<section class="panel">
+<h2>Последние задачи</h2>
+{% for task, delivery in tasks %}
+<article class="row" id="task-{{ task.id }}">
+  <div class="meta">№{{ task.id }}{% if task.due %} · до {{ task.due.strftime('%d.%m.%Y') }}{% endif %}</div>
+  <h3>{{ task.title }}</h3>
+  {% if task.details %}<p class="message">{{ task.details }}</p>{% endif %}
+  {% if delivery %}<p class="hint">{{ delivery.destination }} · {{ delivery_labels[delivery.state] }}</p>{% endif %}
+  {% for file in files if file.task_id == task.id %}<a class="text-link" href="/files/{{ file.id }}">{{ file.filename }}</a>{% endfor %}
+  <form method="post" action="/tasks/{{ task.id }}/status" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Статус<select name="status">{% for key, label in status_labels.items() %}<option value="{{ key }}" {% if task.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <button class="secondary">Сохранить</button>
+    <a class="text-link" href="/files?task={{ task.id }}">Прикрепить файл</a>
+  </form>
+</article>
+{% else %}
+<div class="empty">Задач пока нет.</div>
+{% endfor %}
+</section>
+</div>
+{% endblock %}

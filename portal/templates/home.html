@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="hero">
+  <div class="eyebrow">Служба механизации</div>
+  <h1>Рабочий портал отдела</h1>
+  <p>Аналитика, управление парком и работа команды в одном месте.</p>
+  <a href="/tasks#new-task" class="button">+ Новая задача</a>
+</header>
+<div class="stats">
+  <a href="/tasks" class="stat"><span>Открытые задачи</span><strong>{{ open_tasks }}</strong><small>Перейти к задачам →</small></a>
+  <a href="/works" class="stat"><span>Работы сегодня</span><strong>{{ recent_work }}</strong><small>Смотреть итоги →</small></a>
+  <a href="/files" class="stat"><span>Файлы и фото</span><strong>{{ files }}</strong><small>Открыть архив →</small></a>
+</div>
+{% for section, _, items in modules %}
+<section class="section">
+  <h2>{{ section }}</h2>
+  <div class="modules">
+  {% for key, title, description in items %}
+    {% set link = links.get(key) %}
+    {% if link %}<a class="module" href="{{ link }}" target="_blank" rel="noopener noreferrer">{% else %}<div class="module">{% endif %}
+      <span class="module-state{% if not link %} muted{% endif %}">{{ "Открыть ↗" if link else "Требуется подключение" }}</span>
+      <h3>{{ title }}</h3><p>{{ description }}</p>
+    {% if link %}</a>{% else %}</div>{% endif %}
+  {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

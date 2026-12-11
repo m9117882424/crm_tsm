@@ -1,0 +1,11 @@
+{
+  "fuel": "https://equippulse.com/fuel-report",
+  "limits": "https://equippulse.com/limits-admin",
+  "bus_analytics": "https://bdd.equippulse.com/bus-analytics/",
+  "bus_booking": "https://bus.tsmenerji.online/bus/admin",
+  "bus_live": "https://busik.equippulse.com/",
+  "dst": "https://dst.equippulse.com/",
+  "arvento": "https://bdd.equippulse.com/",
+  "taxi": "https://dispatch.equippulse.com/",
+  "bi": "https://bi.equippulse.com/"
+}
