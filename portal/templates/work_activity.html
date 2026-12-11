@@ -1,0 +1,50 @@
+<section class="work-chart" aria-labelledby="work-chart-heading">
+  <div class="work-chart-header">
+    <div><h3 id="work-chart-heading">График монтажей и сервисов</h3>
+    <p class="hint">{{ chart.frequency }} · количество выполненных работ</p></div>
+    <ul class="work-chart-legend">
+      <li><span class="work-chart-key install"></span>Монтажи <strong>{{ chart.installations }}</strong></li>
+      <li><span class="work-chart-key service"></span>Сервисы <strong>{{ chart.service }}</strong></li>
+    </ul>
+  </div>
+  {% if chart.points %}
+  <div class="work-chart-scroll" tabindex="0" role="region" aria-label="Прокручиваемый график работ за период">
+    <svg class="work-chart-svg" viewBox="0 0 880 232" role="img" aria-labelledby="work-chart-title work-chart-description">
+      <title id="work-chart-title">Монтажи и сервисы за выбранный период</title>
+      <desc id="work-chart-description">Зелёные столбцы показывают монтажи, синие показывают сервисы. Точные значения приведены в таблице под графиком.</desc>
+      {% for value, y in chart.ticks %}
+        <line x1="54" x2="860" y1="{{ y }}" y2="{{ y }}" class="work-chart-grid"></line>
+        <text x="46" y="{{ y + 4 }}" text-anchor="end">{{ value }}</text>
+      {% endfor %}
+      {% for point in chart.points %}
+      {% set period = point.period %}
+      <g>
+        <title>{{ period.start.strftime('%d.%m.%Y') }}{% if period.start != period.end %}–{{ period.end.strftime('%d.%m.%Y') }}{% endif %} · Монтажи {{ period.installations }}, сервисы {{ period.service }}</title>
+        <rect class="work-chart-hit" x="{{ point.x - chart.bar_width - 2 }}" y="16"
+              width="{{ chart.bar_width * 2 + 4 }}" height="180"></rect>
+        <rect class="work-chart-bar install" x="{{ point.x - chart.bar_width - 2 }}"
+              y="{{ 196 - point.install_height }}" width="{{ chart.bar_width }}" height="{{ point.install_height }}" rx="2"></rect>
+        <rect class="work-chart-bar service" x="{{ point.x + 2 }}"
+              y="{{ 196 - point.service_height }}" width="{{ chart.bar_width }}" height="{{ point.service_height }}" rx="2"></rect>
+        {% if point.show_label %}<text x="{{ point.x }}" y="218" text-anchor="middle">{{ period.label }}</text>{% endif %}
+      </g>
+      {% endfor %}
+    </svg>
+  </div>
+  <details class="work-chart-values">
+    <summary>Значения по периодам</summary>
+    <table>
+      <thead><tr><th scope="col">Период</th><th scope="col">Монтажи</th><th scope="col">Сервисы</th></tr></thead>
+      <tbody>
+      {% for point in chart.points %}
+      {% set period = point.period %}
+      <tr><th scope="row">{{ period.start.strftime('%d.%m.%Y') }}{% if period.start != period.end %}–{{ period.end.strftime('%d.%m.%Y') }}{% endif %}</th>
+        <td>{{ period.installations }}</td><td>{{ period.service }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% else %}
+  <p class="hint">За выбранный период в журнале нет подтверждённых монтажей и сервисов.</p>
+  {% endif %}
+</section>

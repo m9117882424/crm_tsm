@@ -9,6 +9,7 @@
 <label>По<input type="date" name="end" value="{{ end }}" required></label>
 <button class="secondary">Показать</button>
 </form>
+{% include "work_activity.html" %}
 {% if totals %}<dl class="totals">{% for category, count in totals %}<div><dt>{{ categories[category] }}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>
 {% else %}<div class="empty">За выбранный период нет внесённых работ.</div>{% endif %}
 {% for work in works %}

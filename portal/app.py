@@ -16,6 +16,8 @@ from portal.store import (
     Attachment, Delivery, Message, ReportDelivery, ReportSchedule, Task, Work, connect, file_path, store_file,
 )
 
+from portal.work_activity import activity_chart
+
 HERE = Path(__file__).resolve().parent
 STATUS = {"open": "Открыта", "in_progress": "В работе", "done": "Выполнена"}
 DELIVERY = {
@@ -136,12 +138,16 @@ def create_app(settings=None):
         with sessions() as db:
             conditions = (Work.day >= start, Work.day <= end)
             works = db.scalars(select(Work).where(*conditions).order_by(Work.day.desc(), Work.id.desc()).limit(100)).all()
-            totals = db.execute(select(Work.category, func.sum(Work.quantity)).where(*conditions)
-                                .group_by(Work.category).order_by(Work.category)).all()
+            daily = db.execute(select(Work.day, Work.category, func.sum(Work.quantity)).where(*conditions)
+                               .group_by(Work.day, Work.category).order_by(Work.day, Work.category)).all()
+            totals = {}
+            for _, category, quantity in daily:
+                totals[category] = totals.get(category, 0) + quantity
             messages = db.scalars(select(Message).where(Message.day >= start, Message.day <= end,
                                                         func.trim(Message.body) != "")
                                   .order_by(Message.day.desc(), Message.id.desc()).limit(100)).all()
-        return render(request, "works.html", works=works, messages=messages, totals=totals, start=start, end=end)
+        return render(request, "works.html", works=works, messages=messages, totals=sorted(totals.items()),
+                      chart=activity_chart(start, end, daily), start=start, end=end)
 
     @app.get("/reports")
     def report_page(request: Request, day: date | None = None):

@@ -95,3 +95,24 @@ textarea { resize: vertical; }
 .toggle { display: flex; align-items: center; }
 .toggle input { width: auto; }
 .schedule-caption { margin-top: 12px; }
+.work-chart { --install: #087966; --service: #426db1; padding: 15px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 16px; }
+.work-chart-header { display: flex; gap: 12px; justify-content: space-between; align-items: start; flex-wrap: wrap; margin-bottom: 8px; }
+.work-chart-header h3 { margin-top: 0; }
+.work-chart-legend { list-style: none; padding: 0; margin: 0; display: flex; gap: 12px; flex-wrap: wrap; }
+.work-chart-legend li { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.work-chart-key { width: 11px; height: 11px; border-radius: 3px; }
+.work-chart-key.install { background: var(--install); }
+.work-chart-key.service { background: var(--service); }
+.work-chart-scroll { overflow-x: auto; }
+.work-chart-svg { display: block; width: 100%; min-width: 540px; }
+.work-chart-svg text { fill: var(--subtle); font-size: 12px; }
+.work-chart-grid { stroke: var(--line); }
+.work-chart-hit { fill: transparent; }
+.work-chart-bar.install { fill: var(--install); }
+.work-chart-bar.service { fill: var(--service); }
+.work-chart-svg g:hover .work-chart-hit { fill: var(--page); }
+.work-chart-values { color: var(--subtle); font-size: 13px; }
+.work-chart-values summary { cursor: pointer; }
+.work-chart-values table { margin-top: 8px; border-collapse: collapse; width: 100%; color: var(--ink); }
+.work-chart-values th, .work-chart-values td { padding: 5px; text-align: left; border-bottom: 1px solid var(--line); }
+.work-chart-values th[scope=row] { font-weight: 500; }
