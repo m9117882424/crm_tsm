@@ -77,7 +77,7 @@ def create_app(settings=None):
         return templates.TemplateResponse(
             request=request, name=template,
             context={"csrf": csrf_token, "categories": CATEGORIES, "status_labels": STATUS,
-                     "delivery_labels": DELIVERY, **context},
+                     "delivery_labels": DELIVERY, "channel_labels": settings.channel_labels, **context},
         )
 
     app = FastAPI(title="EquipPulse · Портал", docs_url=None, redoc_url=None, openapi_url=None,

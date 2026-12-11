@@ -23,7 +23,7 @@
 <section class="panel"><h2>Сообщения из чатов</h2>
 {% for source in messages %}
 <article class="row">
-  <div class="meta">{{ source.day.strftime('%d.%m.%Y') }}{% if source.author %} · {{ source.author }}{% endif %}</div>
+  <div class="meta">{{ source.day.strftime('%d.%m.%Y') }}{% if channel_labels.get(source.channel) %} · {{ channel_labels[source.channel] }}{% endif %}{% if source.author %} · {{ source.author }}{% endif %}</div>
   <p class="message">{{ source.body|truncate(240) }}</p>
   <a class="text-link" href="{{ portal_path(request, '/messages/') }}{{ source.id }}">Открыть сообщение и вложения →</a>
 </article>

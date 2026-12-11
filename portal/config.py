@@ -1,6 +1,6 @@
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -30,6 +30,8 @@ CATEGORIES = {
     "arvento": "Сервис Arvento",
     "sensors_install": "Установка ДУТ / ДУН",
     "sensors_service": "Сервис ДУТ / ДУН",
+    "bus_install": "Монтаж СКУД в автобусах",
+    "bus_service": "Сервис оборудования автобусов",
     "other": "Другие работы",
 }
 
@@ -55,6 +57,7 @@ class Settings:
     telegram_token: str | None
     password_hash: str | None = None
     contact_webhook_token: str | None = None
+    channel_labels: dict = field(default_factory=dict)
 
     @classmethod
     def from_env(cls):
@@ -76,4 +79,5 @@ class Settings:
             os.getenv("PORTAL_USER", "admin"), os.getenv("PORTAL_PASSWORD", ""),
             links, destinations, os.getenv("PORTAL_TELEGRAM_TOKEN"),
             os.getenv("PORTAL_PASSWORD_HASH"), os.getenv("PORTAL_CONTACT_WEBHOOK_TOKEN"),
+            load_mapping("PORTAL_CHANNEL_LABELS"),
         )

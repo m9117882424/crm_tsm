@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from math import ceil
 
-INSTALLATIONS = frozenset({"chip_install", "gps_install", "sensors_install"})
-SERVICE = frozenset({"tanker", "chip_service", "gps_service", "arvento", "sensors_service"})
+INSTALLATIONS = frozenset({"chip_install", "gps_install", "sensors_install", "bus_install"})
+SERVICE = frozenset({"tanker", "chip_service", "gps_service", "arvento", "sensors_service", "bus_service"})
 
 PLOT_LEFT = 54
 PLOT_RIGHT = 860
