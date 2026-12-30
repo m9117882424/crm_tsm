@@ -76,3 +76,5 @@ python -m portal.contact_sync export-legacy /path/to/legacy.sqlite --people \
 Повторный импорт без `--people` переносит новые звонки, обращения и события. Он не дублирует записи и сохраняет ручные привязки звонков, сделанные в портале. При параллельной работе действующий сервис может продолжать получать события от ProZvonki. Прямой приём в портале через `/contact-center/webhook` включается только при установленном `PORTAL_CONTACT_WEBHOOK_TOKEN`.
 
 При размещении под префиксом reverse proxy должен убирать этот префикс из запроса к Uvicorn, а Uvicorn запускаться с таким же `--root-path`. Для входа можно задать `PORTAL_PASSWORD_HASH` в формате `pbkdf2-sha256$iterations$saltHex$digestHex`.
+
+[Документация проекта · 10 разделов](docs/README.md)
