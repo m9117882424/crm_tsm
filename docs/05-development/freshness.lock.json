@@ -1,0 +1,52 @@
+{
+  "api": {
+    "files": {
+      "docs/03-api/README.md": "89990dd9bedeb2807ee6f82a8d884d52d209337d286c6b8836b425a0e73e6997",
+      "portal/app.py": "c3b0eef85d7dc4a7bd1719527cbc932316067361b45682e22c5082d75f842da3",
+      "portal/contact.py": "de4b3c74c8ca06921a64223e840c0d650e4f6268803033fe98d64b629dfba5cd",
+      "portal/contact_models.py": "d003bcd6525793ac8cec2dc3eae90ae5c1c5588e5382627f387a2073c44c4891",
+      "portal/requirements.txt": "957b2803122b93ddb8b35739f86a5971b980f238017818a07b500882ab2ce641",
+      "portal/store.py": "9f2e4d771b43476a919b6f02f970086dd904634da73acf8f095d193b332eda95"
+    },
+    "reason": "Базовая сверка. Извлечены декораторы портала и контакт-центра, сверены GET отчёта и отдельные POST отправки и расписания."
+  },
+  "guides": {
+    "files": {
+      "README.md": "cffd496abd13ec536009fefbf6909a70f19c53e96e93f8514c3809ed26f2f670",
+      "docs/06-user-guides/README.md": "3deb60cdfaa91a931d9602ce7511c58346280d548aaeed0dc9343da5078056fa",
+      "portal/app.py": "c3b0eef85d7dc4a7bd1719527cbc932316067361b45682e22c5082d75f842da3",
+      "portal/config.py": "a88b86e1153ab4194f7aaa425b28fddf42ebe0b5f7bcaacd48ce381ec27c249f",
+      "portal/contact.py": "de4b3c74c8ca06921a64223e840c0d650e4f6268803033fe98d64b629dfba5cd",
+      "portal/static/contact.js": "28f0d2d90ee5a1336d26ecb6581de37bfeb3966c02778a11dd453617a302ccee",
+      "portal/templates/base.html": "971808a075aa9352948ef0c12f1b713dae80add170e526a6ae3f80ab5ba6c34f",
+      "portal/templates/contact.html": "d497e8f09e42c097f97dc3c6330ea8d4ac0c9b24db2d963f0edcd77eefc3203e",
+      "portal/templates/error.html": "0df2b67e029fce5db99274f8556208cfcfee05283b3f1407df573d0ef48c1bdf",
+      "portal/templates/files.html": "1ee62d72d93ac12d8e40067547a119a74851c7d341fae1176915f8fd5ee3cd09",
+      "portal/templates/home.html": "fe7c9ee316c147a94845fef67824f3a6e0fefd33586f59034987d7bc3e0636a8",
+      "portal/templates/message.html": "16d0cc4a42abedbc4d5715ed14b9eda29b623bf28ab8310e6358988f04a56bdb",
+      "portal/templates/reports.html": "ee880ec74f104e4b747f5958bb3c98fe17daae020c065fdd0ab56fec5c11a647",
+      "portal/templates/tasks.html": "87871adf7d62a09661a483c11b23491bdc01e8c787159e8ab51da9b039e0af20",
+      "portal/templates/thumbnails.html": "f10cd47790b2a9c92c83df0e88d513da4a9b1fe01a08c463eec678533b5ce894",
+      "portal/templates/work_activity.html": "75ea9f372b3ec6044f438a6e25906f4e71d4de3ba21bb23a952cf12e368bdbe6",
+      "portal/templates/work_form.html": "fd6d9c5bb90d775913627052a42d8564a1e3ca3148969cb75b300fda75b7b46b",
+      "portal/templates/works.html": "0244004241bbbf90cdebd95934fab5ed22b0ba519a506569e4d4b70b06e4209d",
+      "portal/work_journal.py": "a2d4810fc7fd6de0890f5afdff97b9958c6a212e50d2dd588724e368e9973732"
+    },
+    "reason": "Базовая сверка. Проверены подписи и действия форм сообщения, работы, задачи, просмотра, отправки и расписания отчётов."
+  },
+  "ops": {
+    "files": {
+      "README.md": "cffd496abd13ec536009fefbf6909a70f19c53e96e93f8514c3809ed26f2f670",
+      "docs/04-operations/README.md": "f0ceee34ceff309a68c04b53b1ed0e4c47494c85fc540ead0b2697828f4ff588",
+      "docs/08-releases/README.md": "2e1661726ceb7b40d766eae285257b301733f0f79ea72f259beb5ec5ba54c2dd",
+      "portal/compose.postgres.yml": "388a2b4116dbdc9687ed9d3bb178c36b402d399dcac2925dfebb8b1407144540",
+      "portal/config.py": "a88b86e1153ab4194f7aaa425b28fddf42ebe0b5f7bcaacd48ce381ec27c249f",
+      "portal/contact_sync.py": "fb39d0418cf501ec67b8de206b63739046631fd53f3f793de5b78b69ab97ba27",
+      "portal/jobs.py": "bf521596efaa68c2da6a87c12a911f69bb5edceb86486f55f3ce51a2e65c6754",
+      "portal/reports.py": "bfa0179aefa978244e2493ce581d48ef86bc9975da10f6bd06f2759fb0a0b35c",
+      "portal/store.py": "9f2e4d771b43476a919b6f02f970086dd904634da73acf8f095d193b332eda95",
+      "portal/telegram.py": "e54a637469d95d3cbc9d852a8dc5c0c9da71ce2feac1e7f46e6b76ce848fc54e"
+    },
+    "reason": "Базовая сверка. Проверены время формы, стамбульские сутки и очередь report-worker за предыдущий день, без отправки."
+  }
+}
