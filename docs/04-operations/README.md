@@ -8,3 +8,11 @@
 
 - [portal/jobs.py](../../portal/jobs.py)
 - [portal/reports.py](../../portal/reports.py)
+
+<!-- tsm:facts:start -->
+## Проверка расписания
+
+Часовой пояс — `Europe/Istanbul`. Без сохранённого расписания форма предлагает 06:15. Фактическое время проверьте в сохранённом расписании. Обработчик `python -m portal.jobs report-worker` ставит в очередь отчёт за предыдущий календарный день. Перед повтором сверьте дату и чат в истории доставки.
+
+Подкоманды `python -m portal.jobs` для оператора — `dispatch-one`, `import-archive`, `import-ops`, `report-worker`.
+<!-- tsm:facts:end -->
